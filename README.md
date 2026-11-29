@@ -8,14 +8,13 @@
 
 [![Релиз](https://img.shields.io/github/v/release/SpolzerMod/yamusic-rs?label=%D1%80%D0%B5%D0%BB%D0%B8%D0%B7&color=ffd60a&labelColor=1c1c1f)](https://github.com/SpolzerMod/yamusic-rs/releases/latest)
 ![Windows 10 | 11](https://img.shields.io/badge/Windows-10%20%7C%2011-2b2b30?labelColor=1c1c1f)
-![macOS 12+ universal](https://img.shields.io/badge/macOS-12%2B%20universal-2b2b30?labelColor=1c1c1f)
+![macOS 12+ universal, notarized](https://img.shields.io/badge/macOS-12%2B%20universal%20%C2%B7%20notarized-2b2b30?labelColor=1c1c1f)
 ![Linux бета](https://img.shields.io/badge/Linux-%D0%B1%D0%B5%D1%82%D0%B0-2b2b30?labelColor=1c1c1f)
 ![Android бета](https://img.shields.io/badge/Android-%D0%B1%D0%B5%D1%82%D0%B0-2b2b30?labelColor=1c1c1f)
 [![Поддержать](https://img.shields.io/badge/%D0%BF%D0%BE%D0%B4%D0%B4%D0%B5%D1%80%D0%B6%D0%B0%D1%82%D1%8C-CloudTips-ffd60a?labelColor=1c1c1f)](https://pay.cloudtips.ru/p/befb620d)
 [![GPL-3.0](https://img.shields.io/badge/%D0%BB%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-GPL--3.0-2b2b30?labelColor=1c1c1f)](LICENSE)
 
 [Скачать](https://github.com/SpolzerMod/yamusic-rs/releases/latest) ·
-[Что нового](#что-нового-в-115) ·
 [Возможности](#возможности) ·
 [Замеры](#замеры) ·
 [Какие системы](#какие-системы-поддерживаются) ·
@@ -52,22 +51,6 @@
 > Это неофициальный проект. Он не связан с Яндексом, и Яндекс его не поддерживает. Названия
 > и товарные знаки принадлежат их владельцам. Нужен ваш аккаунт Яндекса, а для полных треков —
 > подписка Плюс, как и в официальном приложении.
-
-## Что нового в 1.1.5
-
-Этот релиз — сборка для macOS. В релизе один `.dmg` с universal-приложением: внутри код
-и для Apple Silicon (M1 и новее), и для Intel, так что файл один на любой Mac с macOS 12 или новее.
-
-- Нативное окно со «светофором», значок в Dock и в строке меню. ⌘Q закрывает приложение
-  и запоминает положение окна.
-- Медиаклавиши, «Сейчас играет» и перемотка из Пункта управления.
-- Токен хранится в Связке ключей (Keychain).
-- Интерфейс рисует видеокарта (на Mac через Metal). Если она недоступна или прошлый запуск
-  с ней упал, рисует процессор. Выключается в настройках: «Ускорение видеокартой».
-- Новая иконка приложения.
-
-Из общих изменений: скачивание альбомов и плейлистов из меню «⋯», логарифмическая громкость,
-SOCKS5-прокси из `ALL_PROXY`, звук не хрипит под нагрузкой.
 
 ## Возможности
 
@@ -142,16 +125,16 @@ SOCKS5-прокси из `ALL_PROXY`, звук не хрипит под нагр
 
 1. Скачайте `yamusic-rs-<версия>.dmg` со страницы [последнего релиза](https://github.com/baksogen/yamusic-rs/releases/latest).
 2. Откройте `.dmg` и перетащите «Яндекс Музыка RS» в «Программы».
-3. При первом запуске macOS скажет, что не может проверить разработчика: у приложения нет
-   подписи Developer ID. Откройте «Системные настройки → Конфиденциальность и безопасность»
-   и нажмите «Всё равно открыть». Или один раз выполните в Терминале:
-   `xattr -dr com.apple.quarantine "/Applications/Яндекс Музыка RS.app"`.
+3. Приложение подписано Developer ID и нотаризовано Apple, поэтому открывается сразу, без
+   предупреждений Gatekeeper и без `xattr`.
 4. Вход такой же, по коду на [ya.ru/device](https://ya.ru/device).
 
 Нужна macOS 12 или новее, подходит любой Mac: и на Apple Silicon, и на Intel.
 
 **Обновление.** Приложение сообщает о новой версии, кнопка «Обновить» открывает страницу релиза.
-Новый `.dmg` ставится поверх старого так же, перетаскиванием.
+Новый `.dmg` ставится поверх старого так же, перетаскиванием. Если раньше стояла версия
+без нотаризации (до 1.1.11+fork.2), при первом запуске macOS один раз спросит доступ к «Связке
+ключей» — нажмите «Разрешать всегда». Дальше обновления об этом не спрашивают.
 
 **Удаление.** Удалите приложение из «Программ» и папку `~/Library/Application Support/yamusic-rs`
 с настройками и кэшем. Токен лежит в «Связке ключей» под именем `io.github.baksogen.yamusic-rs`.
@@ -209,7 +192,7 @@ APK весит около 11 МБ. Играет в фоне, управляет�
 | **Linux** x86_64 | Бета. Нужна glibc 2.35 или новее: Ubuntu 22.04+, Debian 12+, Mint 21+, Fedora, openSUSE, Arch и другие. Проверено на Ubuntu 22.04, Debian 13, Fedora 45 и Arch, в Wayland и X11. Звук через PipeWire, PulseAudio или ALSA. Медиаклавиши и плеер в панели GNOME и KDE работают через MPRIS. Трея пока нет, поэтому закрытие окна закрывает приложение. О проблемах пишите в [issues](https://github.com/SpolzerMod/yamusic-rs/issues). |
 | **Linux** ARM64 | Бета, те же условия, что для x86_64. Проверено на ALT Linux (Asahi) на MacBook Pro M1. |
 | **Android** 8+ arm64 | Бета. Проверено на эмуляторе с Android 15. Шрифты и иконки берутся из установленной Яндекс Музыки, без неё скачиваются с music.yandex.ru. |
-| **macOS** 12+ | Universal-сборка: один `.dmg` для Apple Silicon и Intel. Нативное окно, Dock, строка меню, медиаклавиши и «Сейчас играет». Порт основан на [rnikitin/yamusic-rs](https://github.com/rnikitin/yamusic-rs). |
+| **macOS** 12+ | Universal-сборка: один `.dmg` для Apple Silicon и Intel, подписан Developer ID и нотаризован Apple. Нативное окно, Dock, строка меню, медиаклавиши и «Сейчас играет». Порт основан на [rnikitin/yamusic-rs](https://github.com/rnikitin/yamusic-rs). |
 
 **Нужно ещё:**
 - аккаунт Яндекса. Без Плюса сервер отдаёт только 30-секундные отрывки;
@@ -423,7 +406,8 @@ sudo pacman -S --needed base-devel alsa-lib fontconfig freetype2 wayland libxkbc
 Нужны Xcode Command Line Tools (`xcode-select --install`). `tools/make_dmg.sh` собирает
 universal `.app` (aarch64 и x86_64, склеиваются через `lipo`) и `.dmg` в `target/release/`.
 Для этого нужны обе цели: `rustup target add aarch64-apple-darwin x86_64-apple-darwin`.
-Подпись ad-hoc, для Developer ID задайте `SIGN_ID`.
+Локально подпись ad-hoc, для Developer ID задайте `SIGN_ID`. Релизные `.dmg` на тегах `v*`
+подписывает Developer ID и нотаризует GitHub Actions по секретам репозитория.
 
 #### Если Skia не скачивается
 
@@ -516,9 +500,9 @@ uses about 65 MB in one process.
 - **Windows:** download `yamusic-rs.exe` from the [latest release](https://github.com/SpolzerMod/yamusic-rs/releases/latest)
   and run it; there is no installer. Sign in with the code shown at [ya.ru/device](https://ya.ru/device).
   The app updates itself from GitHub releases.
-- **macOS (new in 1.1.5):** a universal `.dmg` for Apple Silicon and Intel, macOS 12+, from the
+- **macOS:** a universal `.dmg` for Apple Silicon and Intel, macOS 12+, from the
   [latest release](https://github.com/baksogen/yamusic-rs/releases/latest). Native window, Dock and menu bar icon, media keys and Now Playing,
-  token in Keychain. The app is ad-hoc signed: allow it once in System Settings → Privacy & Security.
+  token in Keychain. Signed with Developer ID and notarized by Apple, so it opens without Gatekeeper warnings.
 - **Linux (beta):** the release has a `.deb` (Debian, Ubuntu, Mint), an `.rpm` (Fedora, openSUSE)
   and an AppImage for everything else; a [`PKGBUILD`](packaging/aur/PKGBUILD) is available for Arch.
   Needs glibc 2.35 or newer. Sound goes through PipeWire, PulseAudio or ALSA, media keys and
