@@ -43,7 +43,7 @@ impl Action {
 /// Строки окна «Горячие клавиши» в порядке оригинала: действие, имя в config.json, подпись и
 /// клавиши по умолчанию. Сколько клавиш по умолчанию, столько ячеек в строке. Esc не меняется.
 const LISTED: [(Action, &str, &str, &[KeyCode]); 13] = [
-    (Action::TogglePlay, "play", "Включить музыку/поставить на паузу", &[KeyCode::KeyK]),
+    (Action::TogglePlay, "play", "Включить музыку/поставить на паузу", &[KeyCode::KeyK, KeyCode::Space]),
     (Action::ToggleMute, "mute", "Отключить/включить звук", &[KeyCode::KeyM]),
     (Action::Forward, "forward", "Промотать вперед", &[KeyCode::ArrowRight, KeyCode::KeyL]),
     (Action::Backward, "backward", "Промотать назад", &[KeyCode::ArrowLeft, KeyCode::KeyJ]),
@@ -169,10 +169,21 @@ fn default_bindings() -> Bindings {
 /// Назначения из config.json поверх стандартных.
 fn bindings_from(saved: &BTreeMap<String, Vec<String>>) -> Bindings {
     let mut b = default_bindings();
+    let mut from_saved = Vec::new();
     for (row, l) in LISTED.iter().enumerate() {
         let Some(keys) = saved.get(l.1) else { continue };
         for (slot, name) in keys.iter().enumerate().take(b[row].len()) {
             b[row][slot] = key_by_name(name);
+            from_saved.push((row, slot));
+        }
+    }
+    // Новая клавиша по умолчанию (Пробел) не перебивает ту, что пользователь уже назначил сам.
+    let user_keys: Vec<KeyCode> = from_saved.iter().filter_map(|&(r, s)| b[r][s]).collect();
+    for (row, keys) in b.iter_mut().enumerate() {
+        for (slot, k) in keys.iter_mut().enumerate() {
+            if !from_saved.contains(&(row, slot)) && k.is_some_and(|k| user_keys.contains(&k)) {
+                *k = None;
+            }
         }
     }
     b
@@ -501,8 +512,9 @@ mod tests {
         for (code, a) in table {
             assert_eq!(action(code, none, false), Some(a), "{code:?}");
         }
-        // Пробел у оригинала не занят, с модификаторами ничего не срабатывает.
-        assert_eq!(action(KeyCode::Space, none, false), None);
+        // Пробел — наше дополнение к K (у оригинала не занят); с модификаторами ничего не срабатывает.
+        assert_eq!(action(KeyCode::Space, none, false), Some(Action::TogglePlay));
+        assert_eq!(action(KeyCode::Space, ModifiersState::CONTROL, false), None);
         for m in [ModifiersState::CONTROL, ModifiersState::SHIFT, ModifiersState::ALT, ModifiersState::SUPER] {
             assert_eq!(action(KeyCode::KeyK, m, false), None);
             assert_eq!(action(KeyCode::ArrowRight, m, false), None);
@@ -540,13 +552,23 @@ mod tests {
         let mut b = default_bindings();
         // K у «Лайка» (строка 6) снимается с паузы (строка 0).
         assign(&mut b, 6, 0, KeyCode::KeyK);
-        assert_eq!(b[0], vec![None]);
+        assert_eq!(b[0], vec![None, Some(KeyCode::Space)]);
         assert_eq!(b[6], vec![Some(KeyCode::KeyK)]);
         let saved = bindings_to_config(&b);
-        assert_eq!(saved["play"], vec![String::new()]);
+        assert_eq!(saved["play"], vec![String::new(), "Space".to_string()]);
         assert_eq!(bindings_from(&saved), b);
         // Чего нет в настройках, остаётся по умолчанию.
         assert_eq!(bindings_from(&BTreeMap::new()), default_bindings());
+        // Старый конфиг с одной клавишей паузы получает Пробел во вторую ячейку.
+        let old = BTreeMap::from([("play".to_string(), vec!["KeyK".to_string()])]);
+        assert_eq!(bindings_from(&old)[0], vec![Some(KeyCode::KeyK), Some(KeyCode::Space)]);
+        // Свой Пробел у другого действия сохраняется, у паузы ячейка пустеет.
+        let own = BTreeMap::from([("next".to_string(), vec!["Space".to_string()])]);
+        let b = bindings_from(&own);
+        assert_eq!(b[0], vec![Some(KeyCode::KeyK), None]);
+        BINDINGS.set(b);
+        assert_eq!(action(KeyCode::Space, ModifiersState::empty(), false), Some(Action::Next));
+        BINDINGS.set(default_bindings());
     }
 
     #[test]

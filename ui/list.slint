@@ -82,14 +82,13 @@ component ListContent inherits TouchArea {
         ? floor((self.mouse-y - flick.content-y - last-rows-y) / row-h) : -1;
     property <length> row-x: playlist && App.list-own ? pad + 12px : pad;
     property <length> row-h: 56px;
-
+    // Заголовки «Диск N» — строки той же высоты между треками.
+    property <int> disk-rows: App.list-disks.length;
     Rectangle {
         y: -App.chrome-top;
         height: 340px + App.chrome-top;
         background: @linear-gradient(180deg, App.list-tint 0%, App.list-tint.with-alpha(0) 100%);
     }
-    // Заголовки «Диск N» — строки той же высоты между треками.
-    property <int> disk-rows: App.list-disks.length;
     // Flickable передаёт нажатие с задержкой, поэтому строку под курсором определяем по координатам.
     // Номер строки считая заголовки дисков: у трека это idx + shift.
     property <int> hovered-row: self.has-hover && self.mouse-x >= row-x && self.mouse-x < self.width - 33px
