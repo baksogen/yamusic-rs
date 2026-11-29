@@ -15,7 +15,7 @@ cargo test --release keychain_roundtrip            # один тест по им
 cargo test --release -- --ignored                  # сетевые/внешние тесты (Discord, стрим, сайт Яндекс ID)
 ```
 
-- macOS: `tools/make_dmg.sh` собирает universal `.app` (aarch64 + x86_64 через `lipo`) и `.dmg` в `target/release/`. Подпись ad-hoc; Developer ID — через `SIGN_ID`. Кросс-проверка: `cargo clippy --release --target aarch64-apple-darwin -- -D warnings` (и `x86_64-apple-darwin`).
+- macOS: `tools/make_dmg.sh` собирает universal `.app` (aarch64 + x86_64 через `lipo`) и `.dmg` в `target/release/`. Без переменных подпись ad-hoc; `SIGN_ID` — подпись Developer ID (hardened runtime + timestamp), плюс `NOTARY_PROFILE` (профиль `notarytool store-credentials`) или `NOTARY_KEY`/`NOTARY_KEY_ID`/`NOTARY_ISSUER` (ключ App Store Connect API) — нотаризация и staple `.dmg`. Локально: `SIGN_ID=<SHA-1 сертификата> NOTARY_PROFILE=<профиль> tools/make_dmg.sh`. Кросс-проверка: `cargo clippy --release --target aarch64-apple-darwin -- -D warnings` (и `x86_64-apple-darwin`).
 - Linux-пакеты из готового бинарника: `cargo deb --no-build`, `cargo generate-rpm`, `tools/appimage.sh`. Релизы собираются на Ubuntu 22.04 (glibc).
 - Android: `tools/apk.sh` (Linux/CI, нужны `ANDROID_HOME`, `JAVA_HOME`) или `android/build.ps1`, без Gradle.
 - Если Skia не скачивается: `SKIA_BINARIES_URL=file:///путь/к/skia.tar.gz cargo build --release`.
@@ -26,6 +26,7 @@ cargo test --release -- --ignored                  # сетевые/внешни
   3. Job `release` зависит от них: `needs: [windows, linux, linux-arm64, macos]`, но в `if` требует успеха только `windows`, `linux`, `linux-arm64` и не-`failure` у `macos` (через `always()`). Если GitHub не выдал мак-машину (job `macos` cancelled) — релиз выходит без мака, потом «Re-run failed jobs» догружает файлы мака в тот же релиз
   4. Локально проходят: `cargo clippy --release --all-targets -- -D warnings` и `cargo test --release`
   5. macOS: `tools/make_dmg.sh` работает (проверяется локально на маке)
+  6. В секретах репозитория есть `MACOS_CERT_P12`, `MACOS_CERT_PASSWORD`, `MACOS_SIGN_ID`, `NOTARY_KEY_P8`, `NOTARY_KEY_ID`, `NOTARY_ISSUER`; после релиза в логе job `macos` — `The staple and validate action worked!` и `source=Notarized Developer ID`
 
 ## Форк
 
@@ -33,6 +34,8 @@ cargo test --release -- --ignored                  # сетевые/внешни
 
 - **Нужны только Windows, Linux и macOS.** Android-сборка не нужна: задания `android` в `build.yml` нет и в `release.needs` его нет. Папку `android/` не трогаем и не удаляем — это код оригинала, удаление даст конфликты на каждом мерже.
 - **Мерж с оригиналом:** изменения в `android/` принимаются как есть; если мерж вернул задание `android` в `build.yml` — убрать его снова. Версию в `Cargo.toml` после мержа выставить по правилу ниже (мерж затирает её версией оригинала).
+- **Подпись и нотаризация macOS — только наши**, у оригинала их нет. Мерж не должен их потерять: в `tools/make_app.sh` — ветка `codesign --options runtime --timestamp` для `SIGN_ID`; в `tools/make_dmg.sh` — подпись `.dmg`, `notarytool submit --wait`, `stapler staple`; в job `macos` в `build.yml` — шаг «Сертификат подписи» и `env` шага сборки (`SIGN_ID`, `NOTARY_*`, нотаризация только на тегах). Конфликт в этих местах решается в пользу нашей версии, правки оригинала вносятся поверх.
+- **Bundle id `io.github.baksogen.yamusic-rs` (`CFBundleIdentifier` в `make_app.sh`) и сертификат Developer ID (Team ID) не меняются**: по ним Keychain узнаёт приложение после обновления. Сменится любой — пользователи потеряют доступ к сохранённому токену или снова увидят запрос Keychain. Ключи и сертификаты в репозиторий не кладутся (`*.p12`, `*.p8`, `*.cer` в `.gitignore`), только в секреты GitHub и локальную связку ключей.
 - **Версии и теги.** Взяли версию оригинала `X.Y.Z`, она собирается без правок и своих изменений в форке нет — версия и тег `vX.Y.Z`, как у оригинала. Иначе (пришлось чинить сборку или поверх есть свои изменения кода) — `X.Y.Z+fork.N` и тег `vX.Y.Z+fork.N`; `N` растёт с каждым нашим релизом (fork.1, fork.2…) и начинается заново со следующей версией оригинала. Правки только CI и `.md` своими изменениями не считаются. Пока порт на macOS (`src/mac/`, `src/sys/macos.rs`, `tools/make_*.sh`) есть только у нас, релизы фактически всегда `+fork.N`. Номер, уже запушенный тегом на GitHub, не переиспользуется — даже если сборка упала, берём следующий.
 - Обновлялка (`update.rs`, `parse_version`) считает `X.Y.Z+fork.N` новее `X.Y.Z`, а `fork.2` новее `fork.1`.
 

@@ -33,9 +33,40 @@ jobs:
 
       - run: cargo clippy --release --all-targets -- -D warnings
       - run: cargo test --release
-      # Обе арки, lipo, .app с ad-hoc подписью и .dmg с симлинком /Applications.
-      - name: Универсальный .app и .dmg
+
+      # Сертификат Developer ID — во временную связку ключей раннера (раннер одноразовый).
+      # Без секретов (PR из чужих форков) шаг ничего не делает, сборка остаётся с ad-hoc подписью.
+      - name: Сертификат подписи
+        env:
+          MACOS_CERT_P12: ${{ secrets.MACOS_CERT_P12 }}
+          MACOS_CERT_PASSWORD: ${{ secrets.MACOS_CERT_PASSWORD }}
         run: |
+          [ -n "$MACOS_CERT_P12" ] || exit 0
+          KC="$RUNNER_TEMP/sign.keychain-db"
+          KCPASS=$(openssl rand -base64 24)
+          security create-keychain -p "$KCPASS" "$KC"
+          security set-keychain-settings -lut 21600 "$KC"
+          security unlock-keychain -p "$KCPASS" "$KC"
+          printf '%s' "$MACOS_CERT_P12" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security import "$RUNNER_TEMP/cert.p12" -k "$KC" -P "$MACOS_CERT_PASSWORD" -T /usr/bin/codesign >/dev/null
+          rm "$RUNNER_TEMP/cert.p12"
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KCPASS" "$KC" >/dev/null
+          security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
+
+      # Обе арки, lipo, .app и .dmg с симлинком /Applications. С секретами — подпись Developer ID,
+      # а на тегах ещё нотаризация и staple; без секретов — ad-hoc.
+      - name: Универсальный .app и .dmg
+        env:
+          SIGN_ID: ${{ secrets.MACOS_SIGN_ID }}
+          # Нотаризация — только на тегах релиза: она занимает минуты, коммитам в main не нужна.
+          NOTARY_KEY_ID: ${{ startsWith(github.ref, 'refs/tags/v') && secrets.NOTARY_KEY_ID || '' }}
+          NOTARY_ISSUER: ${{ secrets.NOTARY_ISSUER }}
+          NOTARY_KEY_P8: ${{ secrets.NOTARY_KEY_P8 }}
+        run: |
+          if [ -n "$NOTARY_KEY_ID" ]; then
+            export NOTARY_KEY="$RUNNER_TEMP/notary.p8"
+            printf '%s' "$NOTARY_KEY_P8" > "$NOTARY_KEY"
+          fi
           tools/make_dmg.sh
           cp target/release/yamusic-rs-universal yamusic-rs-macos-universal
           lipo -info yamusic-rs-macos-universal

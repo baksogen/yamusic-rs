@@ -88,10 +88,16 @@ cat > "$APP/Contents/Info.plist" <<EOF
 </plist>
 EOF
 
-# Ad-hoc подпись: без неё передача бандла на другой мак упрётся в Gatekeeper.
-# Подпись: ad-hoc по умолчанию; Developer ID — SIGN_ID="Developer ID Application: …".
+# Подпись: ad-hoc по умолчанию; Developer ID — SIGN_ID="Developer ID Application: …" (или SHA-1 сертификата).
+# Developer ID нужен для нотаризации и чтобы Keychain не спрашивал доступ после каждого обновления:
+# ad-hoc подпись меняется с каждой сборкой, а Developer ID опознаётся по Team ID и bundle id.
 SIGN_ID="${SIGN_ID:--}"
-codesign --force --sign "$SIGN_ID" "$APP"
+if [ "$SIGN_ID" = "-" ]; then
+  codesign --force --sign - "$APP"
+else
+  # Hardened runtime и метка времени Apple обязательны для нотаризации.
+  codesign --force --options runtime --timestamp --sign "$SIGN_ID" "$APP"
+fi
 
 echo "Готово: $APP"
 echo "Запуск: open \"$APP\""
