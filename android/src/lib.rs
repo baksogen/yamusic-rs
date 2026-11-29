@@ -18,6 +18,8 @@ mod client;
 #[path = "../../src/config.rs"]
 #[allow(dead_code)]
 mod config;
+#[path = "../../src/decode.rs"]
+mod decode;
 #[path = "../../src/eq.rs"]
 #[allow(dead_code)]
 mod eq;
@@ -315,7 +317,7 @@ fn bind_player(ui: &App, player: &Player, sleep: &Rc<RefCell<SleepTimer>>) {
         }
     });
     let p = player.clone();
-    now.on_dislike(move || p.send(Cmd::Dislike));
+    now.on_dislike(move || p.send(Cmd::Dislike(None)));
     let p = player.clone();
     now.on_seek(move |f| {
         let s = p.state();
@@ -485,6 +487,7 @@ fn sync(ui: &App, player: &Player, wave: &Rc<RefCell<Option<wave_gl::Wave>>>, qu
     let s = player.state();
     now::set_uid(&s.uid);
     now::track_changed(s.track.as_ref());
+    pages::source_changed(&s);
     let now = ui.global::<Now>();
     now.set_track_id(s.track.as_ref().map(|t| t.id.as_str()).unwrap_or("").into());
     now.set_playing(s.playing);
@@ -651,6 +654,7 @@ const OWN_ICONS: &[(&str, &str)] = &[
 /// Иконки Android и ближайшие к ним символы спрайта веб-версии.
 const WEB_ICONS: &[(&str, &str)] = &[
     ("ic_yandex_music_logo_ru", "musicLogoLeftRu"),
+    ("ic_lightning_16", "lightning_xxs"),
     ("ic_search_24", "search_xs"),
     ("ic_play_32", "play_m"),
     ("ic_pause_32", "pause_m"),
@@ -679,6 +683,7 @@ const WEB_ICONS: &[(&str, &str)] = &[
     ("ui_kit_ic_full_screen_24", "fullscreen_xs"),
     ("ic_arrow_right_small", "arrowRight_xxs"),
     ("ui_kit_ic_done_24", "check_xs"),
+    ("ic_sort_24", "filter_xs"),
     ("ic_tracklyrics_24", "lyrics_xxs"),
     ("ic_trailer_24", "trailer_xs"),
     ("ui_kit_ic_play_24", "play_xs"),
@@ -720,10 +725,12 @@ fn load_icons(mut icon: impl FnMut(&str) -> Option<slint::Image>) -> Icons {
         sound: icon("ui_kit_ic_filter_24"),
         listeners: icon("ic_listeners_16"),
         explicit: icon("ui_kit_ic_circle_attention_outline_16"),
+        info: icon("ui_kit_ic_circle_attention_outline_16"),
         add: icon("ui_kit_ic_add_24"),
         fullscreen: icon("ui_kit_ic_full_screen_24"),
         arrow_right: icon("ic_arrow_right_small"),
         check: icon("ui_kit_ic_done_24"),
+        sort: icon("ic_sort_24"),
         text: icon("ic_tracklyrics_24"),
         trailer: icon("ic_trailer_24"),
         play_small: icon("ui_kit_ic_play_24"),
@@ -732,6 +739,7 @@ fn load_icons(mut icon: impl FnMut(&str) -> Option<slint::Image>) -> Icons {
         kids: icon("ui_kit_ic_kids_24"),
         podcast: icon("ic_podcast_24"),
         clip: icon("ic_clip_24"),
+        best: icon("ic_lightning_16"),
         playlist: icon("ic_playlist_24"),
         album: icon("ic_album_24"),
         profile: icon("ui_kit_ic_profile_24"),

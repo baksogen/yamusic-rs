@@ -39,6 +39,25 @@ pub fn work_area(_w: &slint::Window) -> (i32, i32, i32, i32) {
     crate::mac::window::work_area()
 }
 
+/// Своего шага прокрутки в системе нет: тачпад и мышь отдают точные пиксели,
+/// а щелчок колёсика Slint переводит в 60 px сам.
+pub fn wheel_px(_horizontal: bool) -> Option<f32> {
+    None
+}
+
+/// Языки системы в порядке предпочтения: массив «AppleLanguages» из настроек.
+pub fn preferred_languages() -> Vec<String> {
+    let out = match Command::new("defaults").args(["read", "-g", "AppleLanguages"]).output() {
+        Ok(o) if o.status.success() => o,
+        _ => return Vec::new(),
+    };
+    String::from_utf8_lossy(&out.stdout)
+        .split([',', '(', ')', '\n'])
+        .map(|s| s.trim().trim_matches('"').trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect()
+}
+
 /// Системный диалог выбора картинки (JPEG, PNG). `None` — пользователь отказался.
 /// `osascript` печатает POSIX-путь без кавычек.
 pub fn pick_image(_: &slint::Window, title: &str) -> Option<String> {
