@@ -1,14 +1,13 @@
-# Каждый push и PR: clippy, тесты и сборки в артефактах: exe для Windows, .deb, .rpm и
-# AppImage для Linux (x86_64 и aarch64), .dmg и universal-бинарник для macOS.
-# Тег v* (например v1.0.1): то же и релиз со всеми файлами. Его создаёт отдельное задание после всех сборок.
+# Только тег версии v* (например v1.0.1) или ручной запуск: clippy, тесты и сборки — exe для
+# Windows, .deb, .rpm и AppImage для Linux (x86_64 и aarch64), .dmg и universal-бинарник для macOS.
+# На теге — ещё и релиз со всеми файлами. Его создаёт отдельное задание после всех сборок.
+# Push в main и PR сборку не запускают.
 # Встроенная обновлялка на Windows ищет в релизе yamusic-rs.exe.
 name: Сборка
 
 on:
   push:
-    branches: [main]
     tags: ['v*']
-  pull_request:
   workflow_dispatch:
 
 jobs:
