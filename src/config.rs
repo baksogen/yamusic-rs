@@ -71,6 +71,10 @@ pub struct Config {
     pub window_pos: Option<[i32; 2]>,
     pub window_size: Option<[u32; 2]>,
     pub window_maximized: bool,
+    /// macOS: то же в точках. До создания окна winit считает масштаб равным 1, и пиксели
+    /// с Retina превращаются в точки — окно вдвое больше и упирается в края экрана.
+    pub window_pos_pt: Option<[i32; 2]>,
+    pub window_size_pt: Option<[u32; 2]>,
     /// Место мини-плеера при выходе.
     pub mini_pos: Option<[i32; 2]>,
     /// Интерфейс рисует видеокарта. Применяется после перезапуска.
@@ -125,6 +129,8 @@ impl Default for Config {
             window_pos: None,
             window_size: None,
             window_maximized: false,
+            window_pos_pt: None,
+            window_size_pt: None,
             mini_pos: None,
             gpu: true,
             hotkeys: Default::default(),

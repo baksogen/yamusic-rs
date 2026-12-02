@@ -1764,8 +1764,19 @@ fn save_places(ui: &AppWindow, places: &Places) {
             if let Some(p) = pos {
                 cfg.window_pos = Some([p.x, p.y]);
             }
-            if let Some(s) = if max { places.restored.get() } else { Some(size) } {
+            let size = if max { places.restored.get() } else { Some(size) };
+            if let Some(s) = size {
                 cfg.window_size = Some([s.width, s.height]);
+            }
+            #[cfg(target_os = "macos")]
+            {
+                let k = sys::scale(w);
+                if let Some(p) = pos.map(|p| p.to_logical(k)) {
+                    cfg.window_pos_pt = Some([p.x.round() as i32, p.y.round() as i32]);
+                }
+                if let Some(s) = size.map(|s| s.to_logical(k)) {
+                    cfg.window_size_pt = Some([s.width.round() as u32, s.height.round() as u32]);
+                }
             }
             cfg.window_maximized = max;
         }
@@ -2230,13 +2241,27 @@ pub fn run(start_hidden: bool) -> Result<(), slint::PlatformError> {
     app.set_hidden_blocks(landing_ui::hidden_titles(&cfg).into());
     let places = Rc::new(Places::default());
     places.mini.set(cfg.mini_pos.map(|[x, y]| slint::PhysicalPosition::new(x, y)));
-    if let Some([w, h]) = cfg.window_size {
-        let size = slint::PhysicalSize::new(w, h);
-        places.restored.set(Some(size));
-        ui.window().set_size(size);
+    #[cfg(not(target_os = "macos"))]
+    {
+        if let Some([w, h]) = cfg.window_size {
+            let size = slint::PhysicalSize::new(w, h);
+            places.restored.set(Some(size));
+            ui.window().set_size(size);
+        }
+        if let Some([x, y]) = cfg.window_pos {
+            ui.window().set_position(slint::PhysicalPosition::new(x, y));
+        }
     }
-    if let Some([x, y]) = cfg.window_pos {
-        ui.window().set_position(slint::PhysicalPosition::new(x, y));
+    #[cfg(target_os = "macos")]
+    {
+        // Пиксели нужны для возврата из мини-плеера, когда окно уже создано и масштаб известен.
+        places.restored.set(cfg.window_size.map(|[w, h]| slint::PhysicalSize::new(w, h)));
+        if let Some([w, h]) = cfg.window_size_pt {
+            ui.window().set_size(slint::LogicalSize::new(w as f32, h as f32));
+        }
+        if let Some([x, y]) = cfg.window_pos_pt {
+            ui.window().set_position(slint::LogicalPosition::new(x as f32, y as f32));
+        }
     }
     if cfg.window_maximized {
         ui.window().set_maximized(true);
