@@ -47,7 +47,7 @@ pub fn install(on_event: impl Fn(Event) + 'static) {
     unsafe {
         let cls = objc_getClass(c("WinitApplicationDelegate").as_ptr());
         if cls.is_null() {
-            crate::config::log("mac: делегат winit не найден, Dock и ⌘Q без обработчиков");
+            yamusic_core::config::log("mac: делегат winit не найден, Dock и ⌘Q без обработчиков");
             return;
         }
         class_addMethod(

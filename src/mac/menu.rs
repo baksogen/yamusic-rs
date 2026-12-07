@@ -69,7 +69,7 @@ pub fn install(on_event: impl Fn(Event) + 'static) {
     unsafe {
         let cls = objc_allocateClassPair(objc_getClass(c("NSObject").as_ptr()), c("YamusicStatusMenu").as_ptr(), 0);
         if cls.is_null() {
-            crate::config::log("mac: класс меню не создался");
+            yamusic_core::config::log("mac: класс меню не создался");
             return;
         }
         class_addMethod(cls, sel_registerName(c("menuItem:").as_ptr()), on_item as *const c_void, c("v@:@").as_ptr());

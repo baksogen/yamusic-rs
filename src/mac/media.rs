@@ -2,8 +2,8 @@
 //! MPRemoteCommandCenter и MPNowPlayingInfoCenter из MediaPlayer.framework.
 
 use super::objc::*;
-use crate::api::Track;
-use crate::player::{Cmd, Player};
+use yamusic_core::api::Track;
+use yamusic_core::player::{Cmd, Player};
 use std::cell::RefCell;
 use std::ffi::{c_char, c_int, c_void};
 use std::os::raw::{c_long, c_ulong};
@@ -21,7 +21,7 @@ fn ensure_media_player() {
     DONE.get_or_init(|| unsafe {
         let h = dlopen(c("/System/Library/Frameworks/MediaPlayer.framework/MediaPlayer").as_ptr(), 2 /* RTLD_NOW */);
         if h.is_null() {
-            crate::config::log("media: MediaPlayer.framework не загрузился");
+            yamusic_core::config::log("media: MediaPlayer.framework не загрузился");
         }
     });
 }
@@ -107,7 +107,7 @@ pub fn init_media_keys(p: Player) {
     unsafe {
         let cls = objc_allocateClassPair(objc_getClass(c("NSObject").as_ptr()), c("YamusicMediaKeys").as_ptr(), 0);
         if cls.is_null() {
-            crate::config::log("media: класс не создался");
+            yamusic_core::config::log("media: класс не создался");
             return;
         }
         let add = |name: &str, imp: extern "C" fn(Id, Sel, Id) -> c_long| {
@@ -129,7 +129,7 @@ pub fn init_media_keys(p: Player) {
         let target = msg0(msg0(cls, "alloc"), "init");
         let center = msg0(objc_getClass(c("MPRemoteCommandCenter").as_ptr()), "sharedCommandCenter");
         if target.is_null() || center.is_null() {
-            crate::config::log("media: не удалось получить центр команд");
+            yamusic_core::config::log("media: не удалось получить центр команд");
             return;
         }
         for (command, action) in [

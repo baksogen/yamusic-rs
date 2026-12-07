@@ -3,7 +3,7 @@
 //! поэтому блок собираем вручную по ABI Blocks: стековый, с copy/dispose, которые держат картинку.
 
 use super::objc::*;
-use crate::api::Track;
+use yamusic_core::api::Track;
 use std::cell::RefCell;
 use std::ffi::{c_char, c_int, c_void};
 use std::os::raw::c_ulong;
@@ -111,7 +111,7 @@ pub(super) fn want(t: &Track) {
             Ok(bytes) => {
                 let _ = slint::invoke_from_event_loop(move || ready(&url, &bytes));
             }
-            Err(e) => crate::config::log(format!("media: обложка не скачалась: {e}")),
+            Err(e) => yamusic_core::config::log(format!("media: обложка не скачалась: {e}")),
         }
     });
 }
@@ -125,7 +125,7 @@ fn ready(url: &str, bytes: &[u8]) {
         let data = msg_data(objc_getClass(c("NSData").as_ptr()), bytes);
         let image = msg_init_with(msg0(objc_getClass(c("NSImage").as_ptr()), "alloc"), "initWithData:", data);
         if image.is_null() {
-            crate::config::log("media: обложка не распозналась");
+            yamusic_core::config::log("media: обложка не распозналась");
             return;
         }
         let mut block = Block {

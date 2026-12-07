@@ -182,7 +182,7 @@ extern "C" fn on_exit_fullscreen(_self: Id, _sel: Sel, note: Id) {
 
 extern "C" fn on_restyle_now(_self: Id, _sel: Sel, win: Id) {
     unsafe {
-        crate::config::log("window: restyle after fullscreen exit");
+        yamusic_core::config::log("window: restyle after fullscreen exit");
         restyle_window(win);
     }
 }
